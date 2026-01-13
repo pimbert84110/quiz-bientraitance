@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Bientraitance - HAS 2024 avec Traçabilité</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #f0f0f0; }
+        .container { width: 100%; max-width: 960px; margin: 0 auto; padding: 10px; }
+        .slide { width: 100%; display: none; flex-direction: column; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-radius: 8px; margin-bottom: 20px; position: relative; overflow: hidden; }
+        .slide.active { display: flex; }
+        .slide-header { background: linear-gradient(to right, #0284c7, #0ea5e9); color: white; padding: 1rem; text-align: center; }
+        .slide-header h1 { font-size: 1.5rem; margin-bottom: 0; }
+        @media (min-width: 768px) { .slide-header h1 { font-size: 2rem; } .slide-header { padding: 1.5rem; } }
+        .slide-content { flex: 1; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+        @media (min-width: 768px) { .slide-content { padding: 2rem; } }
+        .scenario { background-color: #f1f5f9; border-left: 4px solid #0284c7; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; font-size: 0.95rem; font-weight: bold; color: #0f172a; line-height: 1.5; }
+        @media (min-width: 768px) { .scenario { font-size: 1rem; padding: 1.5rem; margin-bottom: 1.5rem; } }
+        .question-number { display: inline-block; background-color: #0284c7; color: white; padding: 0.35rem 0.55rem; border-radius: 50%; font-weight: bold; margin-right: 0.5rem; font-size: 0.9rem; }
+        .answers { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+        .answer-option { padding: 0.8rem; background-color: #f8fafc; border: 2px solid #e2e8f0; border-radius: 4px; cursor: pointer; transition: all 0.3s; font-size: 0.85rem; }
+        @media (min-width: 768px) { .answer-option { font-size: 0.9rem; padding: 1rem; } }
+        .answer-option:hover { background-color: #e0f2fe; border-color: #0284c7; }
+        .answer-option input[type="radio"] { margin-right: 0.5rem; }
+        .answer-option.correct { background-color: #dcfce7; border-color: #10b981; color: #065f46; }
+        .answer-option.incorrect { background-color: #fee2e2; border-color: #ef4444; color: #991b1b; }
+        .feedback { margin-top: 0.6rem; padding: 0.7rem; border-radius: 4px; font-size: 0.85rem; display: none; }
+        .feedback.show { display: block; }
+        .feedback.success { background-color: #dcfce7; color: #065f46; border-left: 4px solid #10b981; }
+        .feedback.error { background-color: #fee2e2; color: #991b1b; border-left: 4px solid #ef4444; }
+        .slide-footer { position: absolute; bottom: 0.8rem; right: 1rem; font-size: 0.75rem; color: #64748b; }
+        .title-slide { background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%); color: white; text-align: center; justify-content: center !important; min-height: 400px; }
+        @media (min-width: 768px) { .title-slide { min-height: 540px; } }
+        .title-slide h1 { font-size: 2rem; margin-bottom: 1rem; }
+        @media (min-width: 768px) { .title-slide h1 { font-size: 3rem; } }
+        .title-slide p { font-size: 1rem; opacity: 0.95; margin-bottom: 0.3rem; }
+        @media (min-width: 768px) { .title-slide p { font-size: 1.2rem; } }
+        .progress-bar { width: 100%; height: 4px; background-color: #e2e8f0; position: absolute; top: 0; left: 0; }
+        .progress-bar-fill { height: 100%; background-color: #0284c7; transition: width 0.3s; }
+        .instructions { background-color: #dbeafe; border-left: 4px solid #0284c7; padding: 1rem; border-radius: 4px; color: #0f172a; font-size: 0.9rem; line-height: 1.5; }
+        @media (min-width: 768px) { .instructions { font-size: 0.95rem; padding: 1.5rem; line-height: 1.6; } }
+        .instructions li { margin-bottom: 0.4rem; }
+        .instructions strong { color: #0284c7; }
+        button { padding: 0.7rem 1.3rem; font-size: 0.9rem; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: all 0.3s; background-color: #0284c7; color: white; }
+        @media (min-width: 768px) { button { padding: 0.75rem 1.5rem; font-size: 0.95rem; } }
+        button:hover { background-color: #0266a8; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .nav-buttons { display: flex; gap: 0.5rem; justify-content: space-between; margin-top: 1rem; }
+        @media (min-width: 768px) { .nav-buttons { gap: 1rem; } }
+        .btn-prev { background-color: #64748b; }
+        .btn-prev:hover { background-color: #475569; }
+        .btn-next { background-color: #0284c7; }
+        .btn-next:hover { background-color: #0266a8; }
+        .certificate-container { width: 100%; background: linear-gradient(135deg, #f1f5f9 0%, #e0f2fe 100%); box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: none; flex-direction: column; justify-content: center; align-items: center; padding: 10px; border-radius: 8px; margin-bottom: 20px; }
+        .certificate-container.active { display: flex; }
+        .certificate { position: relative; width: 100%; background-color: #ffffff; border: 3px solid #0284c7; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 1.5rem; box-shadow: inset 0 0 30px rgba(2, 132, 199, 0.1); border-radius: 8px; }
+        @media (min-width: 768px) { .certificate { padding: 2rem; width: 90%; } }
+        .certificate-corner { position: absolute; width: 20px; height: 20px; border: 3px solid #0284c7; display: none; }
+        @media (min-width: 768px) { .certificate-corner { display: block; width: 30px; height: 30px; } }
+        .corner-tl { top: 15px; left: 15px; border-right: none; border-bottom: none; }
+        .corner-tr { top: 15px; right: 15px; border-left: none; border-bottom: none; }
+        .corner-bl { bottom: 15px; left: 15px; border-right: none; border-top: none; }
+        .corner-br { bottom: 15px; right: 15px; border-left: none; border-top: none; }
+        .certificate-content { text-align: center; z-index: 10; }
+        .certificate-title { font-size: 1.8rem; color: #0284c7; font-weight: bold; margin-bottom: 0.3rem; }
+        @media (min-width: 768px) { .certificate-title { font-size: 2.5rem; } }
+        .certificate-subtitle { color: #64748b; font-size: 0.8rem; margin-bottom: 0.8rem; }
+        .certificate-divider { border: none; border-top: 2px solid #0284c7; margin: 0.8rem 0; }
+        .certificate-name { color: #0284c7; font-size: 1.3rem; font-weight: bold; margin: 1rem 0; }
+        @media (min-width: 768px) { .certificate-name { font-size: 1.8rem; } }
+        .certificate-text { color: #475569; font-size: 0.8rem; line-height: 1.5; margin-bottom: 0.8rem; }
+        @media (min-width: 768px) { .certificate-text { font-size: 0.9rem; line-height: 1.6; } }
+        .certificate-score { color: #059669; font-size: 0.95rem; font-weight: bold; margin-top: 0.8rem; }
+        .certificate-date { color: #64748b; font-size: 0.75rem; margin-top: 1rem; }
+        .certificate-footer { border-top: 1px solid #e2e8f0; margin-top: 0.8rem; padding-top: 0.4rem; font-size: 0.7rem; color: #0284c7; font-style: italic; }
+        .score-section { text-align: center; background-color: #dbeafe; padding: 1.2rem; border-radius: 4px; margin-bottom: 1rem; }
+        .score-text { color: #0284c7; font-size: 0.85rem; margin-bottom: 0.3rem; }
+        .score-value { color: #0284c7; font-size: 2rem; font-weight: bold; }
+        @media (min-width: 768px) { .score-value { font-size: 2.5rem; } }
+        .score-percentage { color: #475569; font-size: 0.9rem; }
+        .name-input-box { background-color: #ecfdf5; padding: 1rem; border-radius: 4px; margin-bottom: 1rem; border-left: 4px solid #10b981; }
+        .name-input-box p { color: #059669; font-weight: bold; margin-bottom: 0.3rem; font-size: 0.9rem; }
+        .name-input-box p:nth-child(2) { color: #0f172a; font-size: 0.85rem; font-weight: normal; }
+        input[type="text"] { padding: 0.7rem; width: 100%; border: 2px solid #e2e8f0; border-radius: 4px; font-size: 0.95rem; margin-bottom: 0.8rem; }
+        @media (min-width: 768px) { input[type="text"] { width: 300px; margin-bottom: 1rem; } }
+        .button-group { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-top: 1.5rem; }
+        @media (min-width: 768px) { .button-group { gap: 1rem; } }
+        .btn-secondary { background-color: #64748b; }
+        .btn-secondary:hover { background-color: #475569; }
+        .traceability-info { background-color: #f0f9ff; border: 1px solid #0284c7; padding: 1rem; border-radius: 4px; margin-top: 1rem; font-size: 0.8rem; color: #0f172a; }
+        .traceability-info strong { color: #0284c7; }
+        @media print { body { background-color: white; } .slide { margin: 0; page-break-after: always; } .button-group { display: none; } .traceability-info { display: none; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Slide 1: Titre -->
+        <section class="slide active title-slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 7%;"></div></div>
+            <div class="slide-content" style="justify-content: center;">
+                <h1>🎓 Quiz Bientraitance</h1>
+                <p style="margin-top: 0.8rem;">Guide Pratique pour les Auxiliaires de Vie</p>
+                <p style="margin-top: 0.3rem;">Recommandations HAS 2024</p>
+                <p style="font-size: 0.85rem; opacity: 0.8; margin-top: 1.5rem;">10 questions • ~10 minutes</p>
+            </div>
+            <div class="nav-buttons"><button onclick="nextSlide()" class="btn-next">Commencer →</button></div>
+            <div class="slide-footer">Slide 1 / 13</div>
+        </section>
+
+        <!-- Slide 2: Instructions -->
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 7%;"></div></div>
+            <div class="slide-header"><h1>Comment Utiliser ?</h1></div>
+            <div class="slide-content">
+                <div class="instructions">
+                    <ol>
+                        <li><strong>Lisez attentivement</strong> chaque situation</li>
+                        <li><strong>Sélectionnez la meilleure réponse</strong> selon HAS 2024</li>
+                        <li><strong>Cliquez sur "Valider"</strong> pour voir le résultat</li>
+                        <li><strong>Lisez l'explication</strong> du feedback</li>
+                        <li><strong>Progressez</strong> vers la question suivante</li>
+                        <li><strong>À la fin</strong>, générez votre certificat nominatif</li>
+                    </ol>
+                    <p style="margin-top: 1rem; background-color: #ecfdf5; padding: 0.8rem; border-left: 4px solid #10b981; border-radius: 4px; font-size: 0.85rem;">
+                        <strong>✓ Objectif :</strong> Valider vos connaissances HAS 2024 et obtenir votre certificat traçable
+                    </p>
+                </div>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 2 / 13</div>
+        </section>
+
+        <!-- Questions 1-10 (CORRECTED) -->
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 15%;"></div></div>
+            <div class="slide-header"><h1>Question 1 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">1</span>Madame Martin refuse de prendre sa douche. Vous êtes pressée par le timing. Comment réagissez-vous ?</div>
+                <div class="answers" id="q1">
+                    <label class="answer-option"><input type="radio" name="q1" value="a">Vous insistez fermement pour qu'elle accepte immédiatement</label>
+                    <label class="answer-option"><input type="radio" name="q1" value="b">Vous cherchez à comprendre ses raisons, proposez des alternatives et consultez la coordinatrice</label>
+                    <label class="answer-option"><input type="radio" name="q1" value="c">Vous remettez au lendemain sans discuter</label>
+                    <label class="answer-option"><input type="radio" name="q1" value="d">Vous demandez à un collègue de la forcer</label>
+                </div>
+                <div class="feedback" id="feedback-q1"></div>
+                <button onclick="checkAnswer('q1', 'b', '✓ Respecter le refus et adapter l\'accompagnement.', '✗ Forcer viole son autonomie et ses droits.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 3 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 23%;"></div></div>
+            <div class="slide-header"><h1>Question 2 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">2</span>Vous remarquez des bleus suspects sur le bras de Monsieur Dupont et il manifeste de la peur en votre présence. Que faites-vous ?</div>
+                <div class="answers" id="q2">
+                    <label class="answer-option"><input type="radio" name="q2" value="a">Vous interrogez directement la famille sur la cause de ces bleus</label>
+                    <label class="answer-option"><input type="radio" name="q2" value="b">Vous écoutez le résident sans jugement, observez objectivement et signalez immédiatement à la coordinatrice</label>
+                    <label class="answer-option"><input type="radio" name="q2" value="c">Vous ne dites rien pour ne pas créer de tensions familiales</label>
+                    <label class="answer-option"><input type="radio" name="q2" value="d">Vous contactez directement la police ou la gendarmerie</label>
+                </div>
+                <div class="feedback" id="feedback-q2"></div>
+                <button onclick="checkAnswer('q2', 'b', '✓ C\'est le protocole correct de signalement.', '✗ Signalez d\'abord à votre coordinatrice qui gérera l\'enquête.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 4 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 31%;"></div></div>
+            <div class="slide-header"><h1>Question 3 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">3</span>Vous devez accompagner Madame Lefevre pour son aide à la toilette. Avant d'entrer dans la salle de bain, que devez-vous absolument faire ?</div>
+                <div class="answers" id="q3">
+                    <label class="answer-option"><input type="radio" name="q3" value="a">Vous entrez directement pour commencer sans attendre</label>
+                    <label class="answer-option"><input type="radio" name="q3" value="b">Vous frappez à la porte, vous présentez, explicitez vos actes et demandez son consentement</label>
+                    <label class="answer-option"><input type="radio" name="q3" value="c">Vous lui dites fermement : "C'est obligatoire, vous n'avez pas le choix"</label>
+                    <label class="answer-option"><input type="radio" name="q3" value="d">Vous appelez la coordinatrice pour qu'elle la force à coopérer</label>
+                </div>
+                <div class="feedback" id="feedback-q3"></div>
+                <button onclick="checkAnswer('q3', 'b', '✓ Cela respecte sa dignité et son autonomie.', '✗ Vous violeriez son intimité et ses droits fondamentaux.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 5 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 38%;"></div></div>
+            <div class="slide-header"><h1>Question 4 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">4</span>En cas de suspicion de maltraitance envers une personne âgée, quel est le numéro national dédié à appeler ?</div>
+                <div class="answers" id="q4">
+                    <label class="answer-option"><input type="radio" name="q4" value="a">15 (SAMU - Services d'Aide Médicale Urgente)</label>
+                    <label class="answer-option"><input type="radio" name="q4" value="b">17 (Police Nationale)</label>
+                    <label class="answer-option"><input type="radio" name="q4" value="c"><strong>39 77</strong> (Fédération 3977 - Allô Maltraitance)</label>
+                    <label class="answer-option"><input type="radio" name="q4" value="d">112 (Numéro d'urgence européen)</label>
+                </div>
+                <div class="feedback" id="feedback-q4"></div>
+                <button onclick="checkAnswer('q4', 'c', '✓ 39 77 est gratuit, confidentiel et spécialisé.', '✗ 39 77 est le numéro national dédié à la maltraitance.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 6 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 46%;"></div></div>
+            <div class="slide-header"><h1>Question 5 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">5</span>Lors d'une aide à la toilette, Madame Bertrand vous dit : "Vous êtes trop brusque, j'ai mal." Comment réagissez-vous ?</div>
+                <div class="answers" id="q5">
+                    <label class="answer-option"><input type="radio" name="q5" value="a">Vous continuez rapidement pour finir plus vite</label>
+                    <label class="answer-option"><input type="radio" name="q5" value="b">Vous vous excusez sincèrement, ralentissez, adaptez vos gestes et écoutez ses indications</label>
+                    <label class="answer-option"><input type="radio" name="q5" value="c">Vous dites : "Arrêtez de vous plaindre, ce n'est pas si mal"</label>
+                    <label class="answer-option"><input type="radio" name="q5" value="d">Vous appelez un collègue pour terminer à votre place</label>
+                </div>
+                <div class="feedback" id="feedback-q5"></div>
+                <button onclick="checkAnswer('q5', 'b', '✓ C\'est agir avec bienveillance et adapter au bien-être.', '✗ Vous devez gérer la situation avec empathie et respect.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 7 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 54%;"></div></div>
+            <div class="slide-header"><h1>Question 6 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">6</span>Monsieur Legrand, atteint de démence, vous pose la même question 10 fois par heure. Comment gérez-vous cette situation ?</div>
+                <div class="answers" id="q6">
+                    <label class="answer-option"><input type="radio" name="q6" value="a">Vous lui dites sèchement : "Vous me l'aviez déjà demandé 3 fois"</label>
+                    <label class="answer-option"><input type="radio" name="q6" value="b">Vous répondez patiemment et calmement à chaque répétition</label>
+                    <label class="answer-option"><input type="radio" name="q6" value="c">Vous l'ignorez complètement</label>
+                    <label class="answer-option"><input type="radio" name="q6" value="d">Vous signalez à la coordinatrice que c'est insupportable</label>
+                </div>
+                <div class="feedback" id="feedback-q6"></div>
+                <button onclick="checkAnswer('q6', 'b', '✓ Patience et bienveillance sont essentielles.', '✗ La démence impose patience et adaptation constantes.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 8 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 62%;"></div></div>
+            <div class="slide-header"><h1>Question 7 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">7</span>Après plusieurs semaines de travail intensif, vous êtes très épuisée et ressentez de l'agacement envers les résidents. Que faites-vous ?</div>
+                <div class="answers" id="q7">
+                    <label class="answer-option"><input type="radio" name="q7" value="a">Vous continuez sans rien dire, en minimisant les efforts</label>
+                    <label class="answer-option"><input type="radio" name="q7" value="b">Vous en parlez à la coordinatrice, prenez des pauses et consultez un médecin si nécessaire</label>
+                    <label class="answer-option"><input type="radio" name="q7" value="c">Vous exprimez votre frustration en criant sur les résidents</label>
+                    <label class="answer-option"><input type="radio" name="q7" value="d">Vous minimisez délibérément la qualité de vos accompagnements</label>
+                </div>
+                <div class="feedback" id="feedback-q7"></div>
+                <button onclick="checkAnswer('q7', 'b', '✓ Prendre soin de vous est essentiel pour bien traiter.', '✗ L\'épuisement professionnel doit être rapidement adressé.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 9 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 69%;"></div></div>
+            <div class="slide-header"><h1>Question 8 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">8</span>La coordinatrice vous demande d'accomplir une tâche qui vous semble maltraitante envers un résident. Que faites-vous ?</div>
+                <div class="answers" id="q8">
+                    <label class="answer-option"><input type="radio" name="q8" value="a">Vous obéissez car c'est un ordre hiérarchique</label>
+                    <label class="answer-option"><input type="radio" name="q8" value="b">Vous exprimez votre préoccupation et refusez de participer si le doute persiste</label>
+                    <label class="answer-option"><input type="radio" name="q8" value="c">Vous ne dites rien pour ne pas créer de conflit</label>
+                    <label class="answer-option"><input type="radio" name="q8" value="d">Vous contactez immédiatement la police</label>
+                </div>
+                <div class="feedback" id="feedback-q8"></div>
+                <button onclick="checkAnswer('q8', 'b', '✓ C\'est votre responsabilité éthique.', '✗ Protéger le résident passe avant l\'obéissance hiérarchique.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 10 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 77%;"></div></div>
+            <div class="slide-header"><h1>Question 9 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">9</span>Madame Sautier refuse absolument de sortir de la baignoire et devient agressif lorsque vous insistez. Comment procédez-vous ?</div>
+                <div class="answers" id="q9">
+                    <label class="answer-option"><input type="radio" name="q9" value="a">Vous la tirez de force hors de l'eau</label>
+                    <label class="answer-option"><input type="radio" name="q9" value="b">Vous vous retirez, créez une distance sécurisée, parlez calmement et consultez la coordinatrice</label>
+                    <label class="answer-option"><input type="radio" name="q9" value="c">Vous la punissez en lui coupant l'accès à l'eau</label>
+                    <label class="answer-option"><input type="radio" name="q9" value="d">Vous attendez silencieusement qu'elle sorte d'elle-même</label>
+                </div>
+                <div class="feedback" id="feedback-q9"></div>
+                <button onclick="checkAnswer('q9', 'b', '✓ Sécurité physique et calme sont prioritaires.', '✗ Forcer aggrave l\'agressivité et crée un traumatisme.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Suivant →</button></div>
+            <div class="slide-footer">Slide 11 / 13</div>
+        </section>
+
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 85%;"></div></div>
+            <div class="slide-header"><h1>Question 10 / 10</h1></div>
+            <div class="slide-content">
+                <div class="scenario"><span class="question-number">10</span>Quel est le principe fondamental qui sous-tend tous les principes de bientraitance selon la HAS 2024 ?</div>
+                <div class="answers" id="q10">
+                    <label class="answer-option"><input type="radio" name="q10" value="a">Obéir strictement aux ordres sans poser de questions</label>
+                    <label class="answer-option"><input type="radio" name="q10" value="b">Finir le travail le plus rapidement possible</label>
+                    <label class="answer-option"><input type="radio" name="q10" value="c">Respecter la dignité, l'autonomie et les droits fondamentaux de la personne</label>
+                    <label class="answer-option"><input type="radio" name="q10" value="d">Appliquer un protocole identique pour tous les résidents</label>
+                </div>
+                <div class="feedback" id="feedback-q10"></div>
+                <button onclick="checkAnswer('q10', 'c', '✓ C\'est le fondement de toute démarche de bientraitance.', '✗ Le respect de la personne est le cœur de la bientraitance.')">Valider</button>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour</button><button onclick="nextSlide()" class="btn-next">Terminer →</button></div>
+            <div class="slide-footer">Slide 12 / 13</div>
+        </section>
+
+        <!-- Score et Certificat -->
+        <section class="slide">
+            <div class="progress-bar"><div class="progress-bar-fill" style="width: 92%;"></div></div>
+            <div class="slide-header"><h1>🎉 Quiz Terminé !</h1></div>
+            <div class="slide-content">
+                <div style="text-align: center;">
+                    <div class="score-section">
+                        <div class="score-text">Votre score final</div>
+                        <div class="score-value" id="final-score">-</div>
+                        <div class="score-percentage" id="score-percentage">-</div>
+                    </div>
+                    <div class="name-input-box">
+                        <p>📝 Pour recevoir votre certificat nominatif</p>
+                        <p>Entrez votre nom complet :</p>
+                    </div>
+                    <input type="text" id="participant-name" placeholder="Nom et prénom">
+                    <br>
+                    <button onclick="generateCertificate()" style="padding: 0.7rem 1.5rem; font-size: 1rem; width: 100%; max-width: 300px;">📜 Générer Certificat</button>
+                    <div class="traceability-info">
+                        <strong>ℹ️ Traçabilité :</strong> Vos résultats seront enregistrés avec date/heure, nom et score pour audit HAS.
+                    </div>
+                </div>
+            </div>
+            <div class="nav-buttons"><button onclick="prevSlide()" class="btn-prev">← Retour aux questions</button></div>
+            <div class="slide-footer">Slide 13 / 13</div>
+        </section>
+
+        <!-- Certificat -->
+        <div class="certificate-container" id="certificate-container">
+            <div class="certificate">
+                <div class="certificate-corner corner-tl"></div>
+                <div class="certificate-corner corner-tr"></div>
+                <div class="certificate-corner corner-bl"></div>
+                <div class="certificate-corner corner-br"></div>
+                <div class="certificate-content">
+                    <div class="certificate-title">✓ CERTIFICAT</div>
+                    <div class="certificate-subtitle">Attestation de Réussite</div>
+                    <div class="certificate-divider"></div>
+                    <div style="color: #475569; font-size: 0.85rem; margin: 0.8rem 0;">Ceci certifie que</div>
+                    <div class="certificate-name" id="cert-name">---</div>
+                    <div class="certificate-text">
+                        a avec succès complété et réussi le<br>
+                        <strong style="color: #0284c7;">Quiz Bientraitance à Domicile</strong><br>
+                        basé sur les recommandations<br>
+                        <strong>HAS 2024</strong>
+                    </div>
+                    <div class="certificate-score" id="cert-score">Score : -</div>
+                    <div class="certificate-date">
+                        Délivré le <span id="cert-date">---</span><br>
+                        <span style="font-size:0.7rem; opacity:0.8;">Heure : <span id="cert-time">---</span></span>
+                    </div>
+                    <div class="certificate-footer">
+                        Formation continue - Auxiliaires de Vie<br>
+                        Document officiel HAS 2024<br>
+                        <span id="cert-id" style="font-size:0.65rem;">ID: ---</span>
+                    </div>
+                </div>
+            </div>
+            <div class="button-group">
+                <button onclick="downloadPDF()">📥 Télécharger PDF</button>
+                <button onclick="shareViaEmail()" class="btn-secondary">📧 Email</button>
+                <button onclick="restartQuiz()" class="btn-secondary">↻ Nouveau</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        let score = 0;
+        const totalQuestions = 10;
+        let currentSlide = 0;
+        let quizStartTime = new Date();
+        let resultData = [];
+
+        function showSlide(n) {
+            const slides = document.querySelectorAll('.slide');
+            if (n >= slides.length) { currentSlide = slides.length - 1; }
+            if (n < 0) { currentSlide = 0; }
+            slides.forEach(slide => slide.classList.remove('active'));
+            slides[currentSlide].classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function nextSlide() { currentSlide++; showSlide(currentSlide); }
+        function prevSlide() { currentSlide--; showSlide(currentSlide); }
+
+        function checkAnswer(questionId, correctAnswer, successMsg, errorMsg) {
+            const selected = document.querySelector(`input[name="${questionId}"]:checked`);
+            const feedbackDiv = document.getElementById(`feedback-${questionId}`);
+            const options = document.querySelectorAll(`#${questionId} .answer-option`);
+            const questionNum = parseInt(questionId.replace('q', ''));
+
+            if (!selected) {
+                alert('Veuillez sélectionner une réponse');
+                return;
+            }
+
+            options.forEach(opt => opt.classList.remove('correct', 'incorrect'));
+
+            let isCorrect = selected.value === correctAnswer;
+            if (isCorrect) {
+                score++;
+                feedbackDiv.innerHTML = successMsg;
+                feedbackDiv.classList.add('success', 'show');
+                selected.closest('.answer-option').classList.add('correct');
+            } else {
+                feedbackDiv.innerHTML = errorMsg;
+                feedbackDiv.classList.add('error', 'show');
+                selected.closest('.answer-option').classList.add('incorrect');
+                const correctOption = Array.from(options).find(opt => opt.querySelector('input').value === correctAnswer);
+                if (correctOption) correctOption.classList.add('correct');
+            }
+
+            document.querySelectorAll(`#${questionId} input`).forEach(input => input.disabled = true);
+            
+            // Enregistrer réponse pour traçabilité
+            resultData.push({
+                question: questionNum,
+                answered: selected.value,
+                correct: correctAnswer,
+                isCorrect: isCorrect
+            });
+
+            document.getElementById('final-score').textContent = score + ' / ' + totalQuestions;
+            document.getElementById('score-percentage').textContent = Math.round((score / totalQuestions) * 100) + '%';
+        }
+
+        function generateCertificate() {
+            const name = document.getElementById('participant-name').value.trim();
+            if (!name) { alert('Veuillez entrer votre nom'); return; }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+            const timeStr = now.toLocaleTimeString('fr-FR');
+            const certId = 'CERT-' + now.getTime() + '-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+
+            document.getElementById('cert-name').textContent = name;
+            document.getElementById('cert-score').textContent = `Score : ${score} / ${totalQuestions} (${Math.round((score / totalQuestions) * 100)}%)`;
+            document.getElementById('cert-date').textContent = dateStr;
+            document.getElementById('cert-time').textContent = timeStr;
+            document.getElementById('cert-id').textContent = 'ID: ' + certId;
+
+            // Enregistrer dans localStorage pour traçabilité
+            const record = {
+                name: name,
+                score: score,
+                percentage: Math.round((score / totalQuestions) * 100),
+                date: dateStr,
+                time: timeStr,
+                certificateId: certId,
+                responses: resultData,
+                timestamp: now.getTime()
+            };
+            
+            let records = JSON.parse(localStorage.getItem('quizRecords') || '[]');
+            records.push(record);
+            localStorage.setItem('quizRecords', JSON.stringify(records));
+            
+            // Log pour admin
+            console.log('TRAÇABILITÉ:', record);
+
+            document.getElementById('certificate-container').classList.add('active');
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+
+        function downloadPDF() {
+            const element = document.querySelector('.certificate');
+            const opt = {
+                margin: 10,
+                filename: `Certificat_Bientraitance_${document.getElementById('cert-name').textContent.replace(/\s+/g, '_')}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        function shareViaEmail() {
+            const name = document.getElementById('cert-name').textContent;
+            const score_text = document.getElementById('cert-score').textContent;
+            const certId = document.getElementById('cert-id').textContent;
+            const email_subject = `Certificat Quiz Bientraitance HAS 2024 - ${name}`;
+            const email_body = `Bonjour,\n\nVeuillez trouver mon certificat de réussite au Quiz Bientraitance à Domicile HAS 2024.\n\n${score_text}\n${certId}\n\nCordialement,\n${name}`;
+            window.location.href = `mailto:?subject=${encodeURIComponent(email_subject)}&body=${encodeURIComponent(email_body)}`;
+        }
+
+        function restartQuiz() { location.reload(); }
+
+        document.getElementById('final-score').textContent = '0 / ' + totalQuestions;
+        document.getElementById('score-percentage').textContent = '0%';
+        showSlide(0);
+
+        // Afficher les résultats en console (pour téléchargement)
+        window.exportResults = function() {
+            const records = JSON.parse(localStorage.getItem('quizRecords') || '[]');
+            console.log(JSON.stringify(records, null, 2));
+            alert('Résultats exportés en console (F12)');
+        }
+    </script>
+</body>
+</html>
